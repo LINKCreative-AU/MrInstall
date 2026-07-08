@@ -265,7 +265,7 @@ footer .legal{border-top:1px solid #2e2e2e;padding-top:20px;font-size:12.5px;col
       <p class="sec-lead" style="margin-bottom:18px">Sixty seconds, a few quick questions, and Josh will come back to you with a price. Prefer to talk? Call or text <a href="tel:0422088692" style="color:var(--blue);font-weight:700">0422 088 692</a>.</p>
       <p style="font-size:14px;color:var(--ink-soft)">Servicing Brisbane and surrounds. Enquiries go straight to Josh — no call centres, no run-around.</p>
     </div>
-    <form onsubmit="event.preventDefault();this.style.display='none';document.getElementById('thanks').style.display='block';">
+    <form id="quote-form">
       <div><label for="fn">Name</label><input id="fn" required placeholder="Your name"></div>
       <div><label for="fp">Phone</label><input id="fp" type="tel" required placeholder="04XX XXX XXX"></div>
       <div><label for="fe">Email</label><input id="fe" type="email" placeholder="you@email.com"></div>
@@ -300,11 +300,16 @@ footer .legal{border-top:1px solid #2e2e2e;padding-top:20px;font-size:12.5px;col
       </div>
       <div class="f-full"><label for="fno">Anything else? <span style="font-weight:400;text-transform:none">(optional)</span></label><textarea id="fno" placeholder="e.g. TV above a fireplace, soundbar to mount too, preferred days…"></textarea></div>
       <div class="f-full"><button class="btn btn-blue" type="submit">Send to Josh <span class="arr">→</span></button></div>
-      <p class="f-note">Your enquiry goes straight to josh@mrinstall.com.au. No spam, no sharing your details — just a quote.</p>
+      <p class="f-note">Sends from your own messages or email app, straight to Josh. No spam, no sharing your details — just a quote.</p>
     </form>
     <div id="thanks" style="display:none">
-      <h2 style="margin-top:6px">Beauty! <span class="o">It's on its way.</span></h2>
-      <p class="sec-lead">Josh has your details and will be in touch shortly with your quote. Need it sorted sooner? Call or text <a href="tel:0422088692" style="color:var(--blue);font-weight:700">0422 088 692</a>.</p>
+      <h2 style="margin-top:6px">Beauty! <span class="o">One tap to go.</span></h2>
+      <p class="sec-lead">Your quote request is written and ready — just hit <b>send</b> in the app that opens. If nothing opened, use a button below:</p>
+      <p style="display:flex;gap:10px;flex-wrap:wrap;margin:14px 0">
+        <a class="btn btn-blue" id="thanks-sms" href="#">📱 Text it to Josh</a>
+        <a class="btn btn-blue" id="thanks-email" href="#">✉️ Email it instead</a>
+      </p>
+      <p class="sec-lead" style="font-size:14px">Prefer to talk? Call or text <a href="tel:0422088692" style="color:var(--blue);font-weight:700">0422 088 692</a>.</p>
     </div>
   </div>
 </section>
@@ -321,5 +326,60 @@ footer .legal{border-top:1px solid #2e2e2e;padding-top:20px;font-size:12.5px;col
   </div>
 </footer>
 
+<script>
+/* Quote form → pre-filled SMS (mobile) or email (desktop) to Josh.
+   No backend: the visitor's own messages/mail app carries the lead. */
+(function () {
+  var JOSH_SMS = '0422088692';
+  var JOSH_EMAIL = 'josh@mrinstall.com.au';
+  var form = document.getElementById('quote-form');
+
+  function picked(name) {
+    var r = form.querySelector('input[name=' + name + ']:checked');
+    return r ? form.querySelector('label[for=' + r.id + ']').textContent.trim() : '-';
+  }
+  function v(id) { return (document.getElementById(id).value || '').trim(); }
+
+  function composeMessage() {
+    var lines = [
+      'Hi Josh, quote request from mrinstall.com.au:',
+      'Name: ' + v('fn'),
+      'Phone: ' + v('fp'),
+      v('fe') ? 'Email: ' + v('fe') : null,
+      'Suburb: ' + v('fs'),
+      'Property: ' + picked('prop') + ' | Wall: ' + picked('wall'),
+      'TV: ' + v('ftv') + ' | Bracket: ' + v('fbr'),
+      'Cables: ' + picked('cab'),
+      v('fno') ? 'Notes: ' + v('fno') : null
+    ];
+    return lines.filter(Boolean).join('\n');
+  }
+
+  function smsLink(body) {
+    // iOS wants "sms:number&body=", Android "sms:number?body="
+    var sep = /iPad|iPhone|iPod/.test(navigator.userAgent) ? '&' : '?';
+    return 'sms:' + JOSH_SMS + sep + 'body=' + encodeURIComponent(body);
+  }
+  function emailLink(body) {
+    return 'mailto:' + JOSH_EMAIL +
+      '?subject=' + encodeURIComponent('Quote request — ' + v('fn') + ' (' + v('fs') + ')') +
+      '&body=' + encodeURIComponent(body);
+  }
+
+  form.addEventListener('submit', function (e) {
+    e.preventDefault();
+    var body = composeMessage();
+    document.getElementById('thanks-sms').href = smsLink(body);
+    document.getElementById('thanks-email').href = emailLink(body);
+    form.style.display = 'none';
+    var thanks = document.getElementById('thanks');
+    thanks.style.display = 'block';
+    thanks.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    // Auto-open the natural channel: messages on phones, email on desktop.
+    var mobile = /Android|iPad|iPhone|iPod/.test(navigator.userAgent);
+    setTimeout(function () { window.location.href = mobile ? smsLink(body) : emailLink(body); }, 600);
+  });
+})();
+</script>
 </body>
 </html>
